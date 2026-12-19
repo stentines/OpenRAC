@@ -1845,6 +1845,17 @@ void GifInterpreter::run_fill(const FrameCommand& c) {
         );
     }
 
+    // After the split of a tick that drew mobys alone, the game's black at full strength over the
+    // whole frame (the darkening routine's, as the Hacker puzzle's frame sends it) only clears the
+    // buffer its mobys are drawn into: the window clears such a tick to black itself, and drawn here
+    // the fill would cover the mobys the world pass has just drawn. GS fills of such a tick are
+    // clears in the same way (is_frame_clear, "fills in a tick of mobys alone are clears").
+    if (m_mobys_only && !own_depth && m_recorded_target == 0 && c.whole
+        && (c.blend == BlendMode::Opaque || c.blend == BlendMode::Mix)
+        && (c.rgba & 0x00FFFFFFu) == 0 && (c.rgba >> 24) >= 0x80u) {
+        return;
+    }
+
     native_rect(c, s, depth);
 }
 
@@ -4275,7 +4286,10 @@ void DirectRenderer::prepare(const FrameInput& input, RenderState& state) {
     m_interpreter->set_ui_quads(input.ui_quads);
     m_interpreter->set_screen_mobys(static_cast<bool>(input.screen_mobys));
     m_interpreter->set_picture(state.target.picture_scale_x, state.target.wide_2d);
-    m_interpreter->set_over_world(std::exchange(m_world_split, false) && input.level_drawn);
+    const bool world_split = std::exchange(m_world_split, false);
+
+    m_interpreter->set_over_world(world_split && input.level_drawn);
+    m_interpreter->set_mobys_only(world_split && !input.level_drawn);
     m_interpreter->set_over_last_picture(input.over_last_picture);
     m_frame = &input;
     const stats::Scope decode("2d decode");

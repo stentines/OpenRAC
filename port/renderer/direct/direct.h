@@ -351,6 +351,10 @@ public:
     // the renderer clears nothing, and a full-screen fill that replaces the frame is drawn.
     void set_over_last_picture(bool on) { m_over_last_picture = on; }
 
+    // The part after the world's split in a tick that drew mobys alone, no level layer: a recorded
+    // fill of the whole frame in black at full strength is that tick's clear, left out (run_fill).
+    void set_mobys_only(bool on) { m_mobys_only = on; }
+
     // The top 16 bits of a native quad's marker (set_ui_quads).
     static constexpr std::uint64_t kUiQuadMarker = 0x4E55;
 
@@ -493,6 +497,7 @@ private:
     bool m_screen_mobys = false;       // set_screen_mobys
     bool m_over_world = false;         // set_over_world
     bool m_over_last_picture = false;  // set_over_last_picture
+    bool m_mobys_only = false;         // set_mobys_only
     bool m_glyph = false;              // native_quad: drawing a glyph
     // An interface texture run: the 2D layer's images already filed as the font (item_state).
     std::unordered_set<std::uint64_t> m_marked_fonts;
@@ -1020,6 +1025,7 @@ public:
             m_direct.interpreter().set_ui_quads(input.ui_quads);
             m_direct.interpreter().set_screen_mobys(static_cast<bool>(input.screen_mobys));
             m_direct.interpreter().set_over_world(false);
+            m_direct.interpreter().set_mobys_only(false);
             m_direct.interpreter().set_over_last_picture(input.over_last_picture);
             m_direct.set_frame_input(&input);
             m_direct.interpreter().set_view_pictures(input.view_pictures);

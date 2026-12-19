@@ -2032,6 +2032,59 @@ void test_run_command_ops() {
     pin("run command", dump(gif), kRunCommandOps);
 }
 
+// A recorded fill of the whole frame in black at full strength (the darkening routine's, as the
+// Hacker puzzle's frame sends it): drawn, except after the split of a tick that drew mobys alone,
+// where it only clears the buffer the mobys are drawn into and would cover them. A fill at less
+// than full strength, of another colour or of a part of the frame stays.
+void test_recorded_black_fill_in_mobys_only_tick() {
+    FrameCommand black = frame_op(FrameOp::Fill);
+
+    black.rgba = 0x8000'0000u;
+    black.blend = BlendMode::Mix;
+    FrameCommand opaque = black;
+
+    opaque.blend = BlendMode::Opaque;
+    FrameCommand half = black;
+
+    half.rgba = 0x4000'0000u;
+    FrameCommand grey = black;
+
+    grey.rgba = 0x8010'1010u;
+    FrameCommand part = black;
+
+    part.whole = false;
+    part.rect = {10.0f, 20.0f, 110.0f, 70.0f};
+
+    // The draws `c` makes with the tick's mobys alone on or off.
+    const auto drawn = [](const FrameCommand& c, bool mobys_only) {
+        TexturePool textures;
+        GifInterpreter gif(textures);
+        FrameRecording r;
+
+        r.commands = {c};
+        const std::vector<FrameSplice> splices = {{0, 0}};
+
+        gif.set_mobys_only(mobys_only);
+        gif.set_commands(&r, splices, 0);
+        gif.finish_commands();
+
+        return std::count_if(gif.draws().begin(), gif.draws().end(), [](const DirectDraw& d) {
+            return d.draws();
+        });
+    };
+
+    // In a tick with a level, or one without a world, the black is drawn.
+    CHECK(drawn(black, false) == 1);
+    CHECK(drawn(opaque, false) == 1);
+    // In a tick of mobys alone it is left out, blended or not.
+    CHECK(drawn(black, true) == 0);
+    CHECK(drawn(opaque, true) == 0);
+    // Anything less than the whole frame in full black stays.
+    CHECK(drawn(half, true) == 1);
+    CHECK(drawn(grey, true) == 1);
+    CHECK(drawn(part, true) == 1);
+}
+
 // What the "draw frame upload" pin expects.
 constexpr std::string_view kDrawFrameUpload =
     "variant 0\n"
@@ -2561,6 +2614,7 @@ int main(int argc, char** argv) {
     test_hud_side();
     test_native_items_and_places();
     test_run_command_ops();
+    test_recorded_black_fill_in_mobys_only_tick();
     test_draw_frame_upload();
     test_frame_pixel();
     test_translate_blend_table();
