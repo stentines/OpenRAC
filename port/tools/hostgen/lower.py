@@ -45,6 +45,8 @@ from program import level_unit as program_level_unit  # noqa: E402
 from program import BUILTINS, Program, call_copy as program_call_copy, call_copy_expr, canon, cname, has_body, symbol_of
 
 VA_NAMES = {"va_list", "__builtin_va_list", "__gnuc_va_list"}
+# The 128-bit integers: a load or store of one is the EE's lq or sq (gref).
+QUADWORD_INTS = ("__int128", "unsigned __int128", "openrac_ti", "openrac_uti", "openrac_s128", "openrac_u128")
 # The EE's float operations in software (openrac/ps2float.h), by C operator: the functions
 # hostgen.json "ps2_float" names (Unit._ps2).
 PS2_ARITH = {"+": "openrac_ps2_add", "-": "openrac_ps2_sub", "*": "openrac_ps2_mul", "/": "openrac_ps2_div"}
@@ -521,6 +523,11 @@ class Unit:
         r = self.resolve(t)
         if isinstance(r, (ctype.Arr, ctype.Func)):
             return f"(*({self.declare(t, '(*)')})G({addr}))"
+        if isinstance(r, ctype.Base) and r.name in QUADWORD_INTS:
+            # A 128-bit integer is an lq or sq, which ignores the low four bits of its address:
+            # `*(TI *)(moby + 0x18)` reaches the quadword at +0x10 (func_L09_003CE7A0 copies a
+            # position that way). Left as it is the host's movaps faults on the 8 mod 16 address.
+            return f"GREF({self.host(t)}, openrac_quadword_address((gaddr)({addr})))"
         return f"GREF({self.host(t)}, {addr})"
 
     # ---- Emission of the unit ----

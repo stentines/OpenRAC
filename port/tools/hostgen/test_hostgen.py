@@ -1159,6 +1159,27 @@ class Translate(unittest.TestCase):
         """})
         self.assertEqual(out, ["13", "4", "8", "0"])
 
+    def test_a_128_bit_load_or_store_ignores_the_low_four_address_bits(self):
+        # lq and sq reach the quadword that holds the address: func_L09_003CE7A0 copies a moby's
+        # position with `*(TI *)(self + 0x18)`, the quadword at +0x10. The host's movaps would
+        # fault on that address, and a movups would read the wrong words.
+        out = self.run_program({"a.c": """
+            typedef int TI __attribute__((mode(TI)));
+            extern int D_00200000[4];
+            extern int D_00200010[4];
+            int test_main(void) {
+                TI q;
+                int *w = (int *)&q;
+                D_00200000[0] = 1; D_00200000[1] = 2; D_00200000[2] = 3; D_00200000[3] = 4;
+                q = *(TI *)((char *)D_00200000 + 8);
+                test_print(w[0] + w[3]);
+                *(TI *)((char *)D_00200010 + 8) = q;
+                test_print(D_00200010[0] + D_00200010[3]);
+                return 0;
+            }
+        """})
+        self.assertEqual(out, ["5", "5"])
+
     def test_call_before_declaration(self):
         # GCC 2.95 took a call made before the callee's declaration as int f().
         out = self.run_program({"a.c": """
