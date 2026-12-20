@@ -491,6 +491,7 @@ vertical blank callback (`func_0013D208`).
 | `host/mp_keyboard.c` | the delete key of level 39's on-screen keyboard: the first letter is deleted alone, without the byte before the text |
 | `host/mp_room.c` | the online room, the port's own (up to 24 players): members from the server's party, each player's name, clan, team, skin and READY, the host's START, the countdown and the results; the host's room writes the settings object the map reads, and answers level 39's slot update and slot searches ([MP_ROOMS.md](docs/MP_ROOMS.md) section 3) |
 | `host/hud.c` | the level HUD's sprites as records, and its slots out at the picture's sides with "HUD: Edges" (Going Commando's rac2/host/hud.c) |
+| `host/level_fixes.c` | stock bugs of the single-player levels' own C, fixed around it: Annihilation Nation's call of a moby's callback (`func_L07_003B89C0`) leaves the moby in a0 |
 | `host/chain_census.c` | `OPENRAC_RAC3_CHAINS` (a rough census: it reads image data inside DIRECT as VIF codes) |
 | `host/menu_log.c` | `OPENRAC_RAC3_MENU_LOG`: the front end's state and printed strings a frame, for `menus.py` |
 | `profile.cpp` | draws the display list the game sends (as rac4-ntsc), the records at their markers in it; the camera, view, fog and live mobys of each program; the levels extracted (`has_levels`), the title drawn without a world (`has_title_world`) |

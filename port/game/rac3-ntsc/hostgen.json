@@ -595,6 +595,7 @@
       "func_L39_005A2628": "int (int, int, int, int, int, int)",
       "func_L01_00511508": "int (int)",
       "func_L01_003F8448": "int (int, int, int, int, int)",
+      "func_L07_003B70D0": "void (int, unsigned int)",
       "func_L01_004D4688": "int (void)",
       "func_L01_00429740": "int (void)",
       "func_L01_004ABC38": "int (void)",
